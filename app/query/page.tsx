@@ -20,7 +20,7 @@ export default function QueryPage() {
     setCurrentUrl(window.location.href);
   }, []);
 
-  // 更新輸入框（含五碼驗證）
+  // 更新輸入框（含七碼驗證）
   function updateInput(index: number, rawValue: string) {
     let value = rawValue.trim();
     const errors = [...fieldErrors];
@@ -30,14 +30,14 @@ export default function QueryPage() {
       errors[index] = '僅能輸入數字';
       value = '';
     }
-    // 2️⃣ 限制最多五碼
-    else if (value.length > 5) {
-      errors[index] = '券號需為 5 位數';
+    // 2️⃣ 限制最多七碼
+    else if (value.length > 7) {
+      errors[index] = '券號需為 7 位數';
       value = '';
     }
-    // 3️⃣ 剛好五碼才算有效
-    else if (value.length > 0 && value.length < 5) {
-      errors[index] = '需為完整 5 位數';
+    // 3️⃣ 剛好七碼才算有效
+    else if (value.length > 0 && value.length < 7) {
+      errors[index] = '需為完整 7 位數';
     } else {
       errors[index] = '';
     }
@@ -55,10 +55,10 @@ export default function QueryPage() {
 
     const tickets = inputs
       .map(x => x.trim())
-      .filter(x => x.length === 5); // 只接受 5 碼券號
+      .filter(x => x.length === 7); // 只接受 7 碼券號
 
     if (tickets.length === 0) {
-      setErrorMessage('請至少輸入一張正確的 5 位數券號再查詢');
+      setErrorMessage('請至少輸入一張正確的 7 位數券號再查詢');
       return;
     }
 
@@ -114,34 +114,47 @@ export default function QueryPage() {
       {/* 輸入欄位 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {inputs.map((v, i) => (
-          <input
-            key={i}
-            value={v}
-            maxLength={5}
-            inputMode="numeric"
-            pattern="[0-9]*"
-            placeholder={`券號 ${i + 1}`}
-            className="p-3 border rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 text-center text-lg"
-            onChange={(e) => {
-              // 只允許數字
-              const cleaned = e.target.value.replace(/\D/g, '');
-              updateInput(i, cleaned);
+          <div key={i}>
+            <input
+              value={v}
+              maxLength={7}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder={`券號 ${i + 1}`}
+              aria-invalid={fieldErrors[i] ? true : undefined}
+              aria-describedby={fieldErrors[i] ? `ticket-${i}-error` : undefined}
+              className={`w-full p-3 border rounded-lg shadow-sm text-center text-lg focus:outline-none focus:ring-2 ${fieldErrors[i]
+                ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                : 'focus:ring-blue-500 focus:border-blue-500'
+                }`}
+              onChange={(e) => {
+                // 只允許數字
+                const cleaned = e.target.value.replace(/\D/g, '');
+                updateInput(i, cleaned);
 
-              // 滿 5 碼 → 跳下一格
-              if (cleaned.length === 5 && i < inputs.length - 1) {
-                const nextInput = document.getElementById(`ticket-${i + 1}`);
-                nextInput?.focus();
-              }
-            }}
-            onKeyDown={(e) => {
-              // Backspace 且欄位為空 → 回上一格
-              if (e.key === "Backspace" && inputs[i] === "" && i > 0) {
-                const prevInput = document.getElementById(`ticket-${i - 1}`);
-                prevInput?.focus();
-              }
-            }}
-            id={`ticket-${i}`}
-          />
+                // 滿 7 碼 → 跳下一格
+                if (cleaned.length === 7 && i < inputs.length - 1) {
+                  const nextInput = document.getElementById(`ticket-${i + 1}`);
+                  nextInput?.focus();
+                }
+              }}
+              onKeyDown={(e) => {
+                // Backspace 且欄位為空 → 回上一格
+                if (e.key === "Backspace" && inputs[i] === "" && i > 0) {
+                  const prevInput = document.getElementById(`ticket-${i - 1}`);
+                  prevInput?.focus();
+                }
+              }}
+              id={`ticket-${i}`}
+            />
+
+            {/* 單欄錯誤訊息 */}
+            {fieldErrors[i] && (
+              <p id={`ticket-${i}-error`} className="mt-1 text-sm text-red-600 text-center">
+                {fieldErrors[i]}
+              </p>
+            )}
+          </div>
         ))}
       </div>
 
