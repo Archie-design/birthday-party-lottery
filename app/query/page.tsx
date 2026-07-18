@@ -92,7 +92,7 @@ export default function QueryPage() {
           maxLength={7}
           inputMode="numeric"
           pattern="[0-9]*"
-          placeholder="例如 9064335"
+          placeholder="例如 9123456"
           autoComplete="off"
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={fieldError ? 'phone-error' : undefined}
