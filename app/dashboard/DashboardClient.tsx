@@ -85,7 +85,7 @@ export default function DashboardClient({ tickets }: DashboardClientProps) {
     if (q) {
       list = list.filter(
         (r) =>
-          r.ticket_no.toString().includes(q) ||
+          r.ticket_no?.toString().includes(q) ||
           r.prize_name?.toLowerCase().includes(q) ||
           r.prize_area?.toString().includes(q)
       );
@@ -141,16 +141,16 @@ export default function DashboardClient({ tickets }: DashboardClientProps) {
 
       {/* 統計卡片 */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-        <StatCard label="總中獎券數" value={data.length} />
+        <StatCard label="總中獎筆數" value={data.length} />
         <StatCard label="獎項種類數" value={prizeList.length} />
-        <StatCard label="領獎區域數" value={areaList.length} />
+        <StatCard label="兌獎狀態數" value={areaList.length} />
       </div>
 
       {/* 搜尋 / 篩選 */}
       <div className="flex flex-wrap gap-4 mb-6">
         <input
           className="px-4 py-2 border rounded-lg bg-white text-gray-900 shadow-sm"
-          placeholder="搜尋券號 / 獎品 / 區域"
+          placeholder="搜尋姓名 / 獎品 / 兌獎狀態"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -180,7 +180,7 @@ export default function DashboardClient({ tickets }: DashboardClientProps) {
             setPage(1);
           }}
         >
-          <option value="">全部區域</option>
+          <option value="">全部兌獎狀態</option>
           {areaList.map((a) => (
             <option key={a as string} value={a as string}>{a}</option>
           ))}
@@ -193,13 +193,13 @@ export default function DashboardClient({ tickets }: DashboardClientProps) {
           <thead className="bg-gray-100">
             <tr className="text-gray-800">
               <Th onClick={() => toggleSort("ticket_no")}>
-                券號 {sortKey === "ticket_no" ? (sortAsc ? "↑" : "↓") : ""}
+                中獎者 {sortKey === "ticket_no" ? (sortAsc ? "↑" : "↓") : ""}
               </Th>
               <Th onClick={() => toggleSort("prize_name")}>
                 獎品 {sortKey === "prize_name" ? (sortAsc ? "↑" : "↓") : ""}
               </Th>
               <Th onClick={() => toggleSort("prize_area")}>
-                區域 {sortKey === "prize_area" ? (sortAsc ? "↑" : "↓") : ""}
+                兌獎狀態 {sortKey === "prize_area" ? (sortAsc ? "↑" : "↓") : ""}
               </Th>
             </tr>
           </thead>
