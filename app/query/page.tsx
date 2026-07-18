@@ -9,9 +9,15 @@ interface Prize {
   area?: string;
 }
 
+interface Winner {
+  name: string;
+  prizes: Prize[];
+}
+
 export default function QueryPage() {
   const [name, setName] = useState('');
-  const [prizes, setPrizes] = useState<Prize[]>([]);
+  const [winners, setWinners] = useState<Winner[]>([]);
+  const [totalPrizes, setTotalPrizes] = useState(0);
   const [searchedName, setSearchedName] = useState(''); // 已查詢過的姓名（用於顯示空狀態）
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -24,7 +30,8 @@ export default function QueryPage() {
   // 查詢
   async function query() {
     setErrorMessage('');
-    setPrizes([]);
+    setWinners([]);
+    setTotalPrizes(0);
     setSearchedName('');
 
     const trimmed = name.trim();
@@ -46,7 +53,8 @@ export default function QueryPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || '查詢失敗');
 
-      setPrizes(data.prizes || []);
+      setWinners(data.winners || []);
+      setTotalPrizes(data.totalPrizes || 0);
       setSearchedName(data.name || trimmed);
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -62,7 +70,8 @@ export default function QueryPage() {
   // 清除
   function clearAll() {
     setName('');
-    setPrizes([]);
+    setWinners([]);
+    setTotalPrizes(0);
     setSearchedName('');
     setErrorMessage('');
   }
@@ -72,7 +81,7 @@ export default function QueryPage() {
       <h1 className="text-3xl font-extrabold mb-6">中獎查詢系統</h1>
       <p className="text-gray-600 mb-6">
         請輸入中獎者姓名查詢中獎結果。<br />
-        若中多項獎品，將一次列出全部。
+        可只輸入前幾個字，姓名開頭相符者都會列出。
       </p>
 
       {/* 輸入欄位 */}
@@ -121,41 +130,58 @@ export default function QueryPage() {
       )}
 
       {/* 查無中獎紀錄 */}
-      {searchedName && prizes.length === 0 && (
+      {searchedName && winners.length === 0 && (
         <div className="mt-6 p-6 bg-white rounded-xl shadow border text-center">
           <div className="text-lg font-semibold text-gray-700">
-            中獎者 {searchedName}
+            「{searchedName}」
           </div>
           <div className="mt-2 text-red-600">查無中獎紀錄</div>
         </div>
       )}
 
-      {/* 查詢結果 */}
-      {prizes.length > 0 && (
+      {/* 查詢結果（依姓名分組） */}
+      {winners.length > 0 && (
         <div className="mt-6">
           <div className="mb-3 text-gray-700">
-            中獎者 <span className="font-bold">{searchedName}</span>
-            ，共中 <span className="font-bold text-green-700">{prizes.length}</span> 項獎品 🎉
+            找到 <span className="font-bold">{winners.length}</span> 位中獎者
+            ，共 <span className="font-bold text-green-700">{totalPrizes}</span> 項獎品 🎉
           </div>
 
-          <div className="space-y-4">
-            {prizes.map((p, i) => (
-              <div
-                key={i}
-                className="p-4 bg-white rounded-xl shadow border flex justify-between items-center"
-              >
-                <div>
-                  <div className="text-xs text-gray-500 mb-1">獎品</div>
-                  <div className="text-lg font-semibold text-green-700">
-                    {p.prize || '—'}
+          {/* 多位同名前綴時提醒現場人員確認身分 */}
+          {winners.length > 1 && (
+            <div className="mb-4 p-3 bg-amber-50 text-amber-800 border border-amber-300 rounded-lg text-sm">
+              查到多位姓名相近的中獎者，請確認領獎人身分後再發放獎品。
+            </div>
+          )}
+
+          <div className="space-y-6">
+            {winners.map((w) => (
+              <div key={w.name} className="bg-white rounded-xl shadow border overflow-hidden">
+                <div className="px-4 py-3 bg-gray-50 border-b flex justify-between items-center">
+                  <div className="text-lg font-bold text-gray-800">{w.name}</div>
+                  <div className="text-sm text-gray-500">
+                    共 {w.prizes.length} 項
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-xs text-gray-500 mb-1">兌獎狀態</div>
-                  <div className="text-lg text-gray-700">
-                    {p.area && p.area !== '-' ? p.area : '—'}
-                  </div>
+                <div className="divide-y">
+                  {w.prizes.map((p, i) => (
+                    <div key={i} className="p-4 flex justify-between items-center">
+                      <div>
+                        <div className="text-xs text-gray-500 mb-1">獎品</div>
+                        <div className="text-lg font-semibold text-green-700">
+                          {p.prize || '—'}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="text-xs text-gray-500 mb-1">兌獎狀態</div>
+                        <div className="text-lg text-gray-700">
+                          {p.area && p.area !== '-' ? p.area : '—'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}

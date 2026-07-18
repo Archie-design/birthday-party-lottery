@@ -3,14 +3,24 @@ import { createServerClient } from '@/lib/supabase';
 
 const MAX_NAME_LENGTH = 20;
 
+interface Prize {
+  prize: string | null;
+  area: string | null;
+}
+
+/** 跳脫 LIKE 萬用字元，避免使用者輸入的 % 或 _ 被當成語法 */
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, m => `\\${m}`);
+}
+
 /**
  * 中獎查詢 API
  *
  * 注意：資料表欄位名仍叫 ticket_no，但實際存放的是「中獎者姓名」。
  * （欄位沿用舊名以避免同時變更試算表同步腳本與資料表結構）
  *
- * 一位中獎者可能對應多筆中獎紀錄（同一人中多項獎），
- * 因此回傳的是獎品陣列，而非單筆結果。
+ * 採前綴比對：輸入「王小明」可查到「王小明」「王小明1」「王小明2」。
+ * 結果依姓名分組，每位中獎者可有多項獎品（含重複獎品）。
  */
 export async function POST(request: Request) {
   let name: unknown;
@@ -42,11 +52,13 @@ export async function POST(request: Request) {
 
   const supabase = createServerClient();
 
-  // 精確比對：避免「王小」查出「王小明」「王小華」
+  // 前綴比對：輸入「王小明」可查到「王小明」「王小明1」「王小明2」
+  // 用 escapeLike 避免使用者輸入的 % 或 _ 被當成萬用字元
   const { data, error } = await supabase
     .from('birthdayparty_prize_tickets')
     .select('ticket_no, prize_name, prize_area')
-    .eq('ticket_no', winnerName);
+    .ilike('ticket_no', `${escapeLike(winnerName)}%`)
+    .order('ticket_no');
 
   if (error) {
     return NextResponse.json(
@@ -55,11 +67,27 @@ export async function POST(request: Request) {
     );
   }
 
-  // 同一人可能中多項獎 → 全部收集，不用 Map 覆蓋
-  const prizes = (data ?? []).map(row => ({
-    prize: row.prize_name,
-    area: row.prize_area,
-  }));
+  // 依姓名分組：可能查到多位同前綴的中獎者（王小明1、王小明2）
+  // 同一人也可能中多項獎（含重複獎品），因此獎品用陣列收集
+  const grouped = new Map<string, { name: string; prizes: Prize[] }>();
 
-  return NextResponse.json({ ok: true, name: winnerName, prizes });
+  for (const row of data ?? []) {
+    const name = row.ticket_no ?? '';
+    let entry = grouped.get(name);
+    if (!entry) {
+      entry = { name, prizes: [] };
+      grouped.set(name, entry);
+    }
+    entry.prizes.push({ prize: row.prize_name, area: row.prize_area });
+  }
+
+  const winners = [...grouped.values()];
+  const totalPrizes = winners.reduce((sum, w) => sum + w.prizes.length, 0);
+
+  return NextResponse.json({
+    ok: true,
+    name: winnerName,
+    winners,
+    totalPrizes,
+  });
 }
